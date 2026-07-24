@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ACS · Arbitrage Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#03050A;--bg2:#07090F;--bg3:#0C0F1A;--bg4:#111827;
+  --green:#00E676;--red:#FF3D6B;--gold:#F59E0B;--blue:#3B82F6;
+  --blue2:#60A5FA;--purple:#A78BFA;--orange:#FB923C;--cyan:#22D3EE;
+  --text:#C8D6E5;--dim:#4A5568;--line:rgba(255,255,255,.06);
+  --mono:'JetBrains Mono',monospace;--disp:'Syne',sans-serif;--body:'Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;-webkit-font-smoothing:antialiased;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:rgba(3,5,10,.97);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+.tb-brand{font-family:var(--disp);font-size:16px;font-weight:800;color:#fff;display:flex;align-items:center;gap:10px;}
+.tb-brand span{color:var(--green);}
+.ws-pill{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:5px;border:1px solid var(--line);}
+.ws-pill.conn{background:rgba(0,230,118,.08);border-color:rgba(0,230,118,.2);color:var(--green);}
+.ws-pill.disc{background:rgba(255,61,107,.08);border-color:rgba(255,61,107,.2);color:var(--red);}
+.ws-dot{width:5px;height:5px;border-radius:50%;animation:blink 2s infinite;}
+.conn .ws-dot{background:var(--green);box-shadow:0 0 6px var(--green);}
+.disc .ws-dot{background:var(--red);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.tb-stats{display:flex;gap:8px;}
+.tb-stat{font-family:var(--mono);font-size:10px;background:var(--bg3);border:1px solid var(--line);border-radius:5px;padding:3px 9px;color:var(--dim);}
+.tb-stat b{color:#fff;}
+
+/* MAIN */
+.main{max-width:1400px;margin:0 auto;padding:20px;}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;}
+.stat-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+.stat-val{font-family:var(--disp);font-size:28px;font-weight:800;color:#fff;line-height:1;}
+.stat-lbl{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:1px;margin-top:5px;}
+.stat-sub{font-family:var(--mono);font-size:10px;margin-top:3px;}
+
+/* CONTROLS */
+.controls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.btn{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:var(--body);transition:.15s;display:flex;align-items:center;gap:6px;}
+.btn-primary{background:linear-gradient(135deg,var(--green),#00B0FF);color:#000;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--line);}
+.btn-secondary:hover{border-color:rgba(255,255,255,.15);}
+.btn-red{background:rgba(255,61,107,.12);color:var(--red);border:1px solid rgba(255,61,107,.2);}
+.btn-red:hover{background:rgba(255,61,107,.2);}
+.btn-gold{background:rgba(245,158,11,.12);color:var(--gold);border:1px solid rgba(245,158,11,.2);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.ctrl-sel{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:9px 12px;color:#fff;font-family:var(--mono);font-size:11px;outline:none;}
+.ctrl-sel:focus{border-color:rgba(59,130,246,.3);}
+.auto-badge{font-family:var(--mono);font-size:10px;background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);border-radius:5px;padding:3px 10px;color:var(--green);display:none;}
+.auto-badge.on{display:inline-block;}
+
+/* LAYOUT 2-COL */
+.layout{display:grid;grid-template-columns:1fr 380px;gap:16px;margin-bottom:20px;}
+
+/* OPP FEED */
+.feed-wrap{background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+.feed-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);}
+.feed-title{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:1.5px;}
+.type-filters{display:flex;gap:4px;}
+.tf-btn{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:4px;border:1px solid var(--line);color:var(--dim);cursor:pointer;background:transparent;transition:.15s;}
+.tf-btn.on{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.3);color:var(--blue2);}
+.feed-list{max-height:520px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bg4) transparent;}
+
+/* OPP CARD */
+.opp-card{padding:14px 16px;border-bottom:1px solid var(--line);transition:.15s;cursor:pointer;position:relative;overflow:hidden;}
+.opp-card:hover{background:rgba(255,255,255,.02);}
+.opp-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.opp-cross::before{background:var(--green);}
+.opp-triangular::before{background:var(--blue2);}
+.opp-funding::before{background:var(--gold);}
+.opp-basis::before{background:var(--purple);}
+.opp-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.opp-pair{font-size:15px;font-weight:700;color:#fff;}
+.opp-profit{font-family:var(--disp);font-size:22px;font-weight:800;}
+.profit-pos{color:var(--green);}
+.profit-info{font-family:var(--mono);font-size:9px;color:var(--dim);text-align:right;margin-top:2px;}
+.opp-body{display:flex;gap:8px;flex-wrap:wrap;}
+.opp-chip{font-family:var(--mono);font-size:9px;background:var(--bg3);border:1px solid var(--line);border-radius:4px;padding:3px 8px;color:var(--text);}
+.opp-chip.buy{background:rgba(0,230,118,.08);border-color:rgba(0,230,118,.2);color:var(--green);}
+.opp-chip.sell{background:rgba(255,61,107,.08);border-color:rgba(255,61,107,.2);color:var(--red);}
+.opp-chip.ex{background:rgba(59,130,246,.08);border-color:rgba(59,130,246,.2);color:var(--blue2);}
+.opp-time{font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:4px;}
+.new-badge{position:absolute;top:8px;right:8px;font-family:var(--mono);font-size:8px;background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.3);color:var(--green);padding:1px 6px;border-radius:3px;animation:fadeOut 3s forwards;}
+@keyframes fadeOut{0%,70%{opacity:1}100%{opacity:0}}
+
+/* SIDE PANEL */
+.side{display:flex;flex-direction:column;gap:12px;}
+
+/* Price ticker */
+.ticker-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.ticker-head{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+.ticker-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1.5px;}
+.ticker-pair-sel{background:transparent;border:none;color:var(--blue2);font-family:var(--mono);font-size:11px;cursor:pointer;outline:none;}
+.ticker-body{padding:10px 14px;}
+.ex-row{display:flex;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.03);}
+.ex-row:last-child{border:none;}
+.ex-name{font-family:var(--mono);font-size:11px;font-weight:700;min-width:72px;}
+.ex-prices{flex:1;display:flex;gap:10px;justify-content:flex-end;}
+.ex-price-lbl{font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:1px;}
+.ex-price-val{font-family:var(--mono);font-size:11px;color:#fff;font-weight:500;}
+.ex-spread{font-family:var(--mono);font-size:9px;}
+.spread-bar-wrap{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);}
+.spread-bar-lbl{font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:5px;}
+.spread-bars{display:flex;flex-direction:column;gap:3px;}
+.sbar-row{display:flex;align-items:center;gap:6px;}
+.sbar-name{font-family:var(--mono);font-size:8px;color:var(--dim);min-width:48px;}
+.sbar-track{flex:1;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.sbar-fill{height:100%;border-radius:2px;background:var(--green);transition:width .4s;}
+.sbar-val{font-family:var(--mono);font-size:8px;color:var(--text);min-width:36px;text-align:right;}
+
+/* Execute card */
+.exec-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.exec-head{padding:10px 14px;border-bottom:1px solid var(--line);}
+.exec-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1.5px;}
+.exec-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+.exec-field label{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.5px;display:block;margin-bottom:3px;}
+.exec-input{width:100%;background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:7px 10px;color:#fff;font-family:var(--mono);font-size:11px;outline:none;}
+.exec-input:focus{border-color:rgba(59,130,246,.3);}
+.btn-exec{background:linear-gradient(135deg,var(--green),#00B4FF);color:#000;border:none;border-radius:8px;padding:11px;font-weight:800;font-size:13px;cursor:pointer;width:100%;font-family:var(--body);transition:.15s;}
+.btn-exec:hover{filter:brightness(1.08);}
+.btn-exec:disabled{opacity:.3;cursor:not-allowed;}
+.exec-note{font-family:var(--mono);font-size:9px;color:var(--dim);line-height:1.5;}
+
+/* Keys config */
+.keys-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.keys-head{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;}
+.keys-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1.5px;}
+.keys-status{font-family:var(--mono);font-size:9px;color:var(--green);}
+.keys-body{padding:10px 14px;}
+.keys-form{display:none;flex-direction:column;gap:6px;margin-top:8px;}
+.keys-form.open{display:flex;}
+
+/* Funding table */
+.fund-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+.fund-head{padding:10px 14px;border-bottom:1px solid var(--line);}
+.fund-title{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1.5px;}
+.fund-table{width:100%;border-collapse:collapse;}
+.fund-table th{font-family:var(--mono);font-size:8px;color:var(--dim);text-align:left;padding:7px 10px;letter-spacing:.5px;border-bottom:1px solid var(--line);}
+.fund-table td{font-family:var(--mono);font-size:10px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.03);}
+.fund-table tr:last-child td{border:none;}
+
+/* Order log */
+.log-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.log-head{padding:10px 14px;border-bottom:1px solid var(--line);}
+.log-body{max-height:200px;overflow-y:auto;scrollbar-width:thin;}
+.log-item{padding:8px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10px;}
+.log-item:last-child{border:none;}
+.log-status{font-weight:700;}
+.st-filled{color:var(--green);}
+.st-error{color:var(--red);}
+.st-executing{color:var(--gold);}
+
+/* Empty state */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;color:var(--dim);gap:8px;text-align:center;}
+.empty-icon{font-size:36px;}
+
+/* Toast */
+#toast{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid rgba(0,230,118,.3);border-radius:10px;padding:12px 18px;font-family:var(--mono);font-size:12px;color:var(--green);z-index:999;display:none;max-width:320px;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+
+@media(max-width:1000px){.layout{grid-template-columns:1fr;}.stats-row{grid-template-columns:repeat(3,1fr);}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-brand">
+    <svg width="28" height="28" viewBox="0 0 200 200" fill="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00E676"/><stop offset="100%" stop-color="#00B0FF"/></linearGradient></defs><circle cx="100" cy="100" r="77" stroke="url(#lg)" stroke-width="9" fill="none"/><polyline points="55,148 100,52 145,148" stroke="url(#lg)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    ACS <span>Arbitrage</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="ws-pill disc" id="wsPill"><div class="ws-dot"></div><span id="wsLabel">Desconectado</span></div>
+    <div class="auto-badge" id="autoBadge">⚡ AUTO SCAN ON</div>
+  </div>
+  <div class="tb-stats">
+    <div class="tb-stat">Scans: <b id="tbScans">0</b></div>
+    <div class="tb-stat">Oportunidades: <b id="tbFound">0</b></div>
+    <div class="tb-stat" id="tbLast">Último: —</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val" id="sTotal">0</div>
+      <div class="stat-lbl">TOTAL DETECTADAS</div>
+      <div class="stat-sub" style="color:var(--dim)">Histórico completo</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="sCross" style="color:var(--green)">0</div>
+      <div class="stat-lbl">CROSS-EXCHANGE</div>
+      <div class="stat-sub" style="color:var(--dim)">Entre exchanges</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="sTri" style="color:var(--blue2)">0</div>
+      <div class="stat-lbl">TRIANGULAR</div>
+      <div class="stat-sub" style="color:var(--dim)">Dentro da Bybit</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="sFund" style="color:var(--gold)">0</div>
+      <div class="stat-lbl">FUNDING RATE</div>
+      <div class="stat-sub" style="color:var(--dim)">Diferencial de taxas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="sAvg" style="color:var(--purple)">—</div>
+      <div class="stat-lbl">LUCRO MÉDIO</div>
+      <div class="stat-sub" style="color:var(--dim)">% por oportunidade</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-primary" id="btnFull" onclick="scanFull()">⚡ Scan Completo</button>
+    <button class="btn btn-secondary" id="btnQuick" onclick="scanQuick()">🔍 Scan Rápido</button>
+    <button class="btn btn-gold" id="btnAuto" onclick="toggleAuto()">🤖 Auto Scan</button>
+    <select class="ctrl-sel" id="minProfit" onchange="applyMinFilter()">
+      <option value="0">Qualquer lucro</option>
+      <option value="0.1">Min 0.1%</option>
+      <option value="0.2" selected>Min 0.2%</option>
+      <option value="0.5">Min 0.5%</option>
+      <option value="1">Min 1.0%</option>
+    </select>
+    <select class="ctrl-sel" id="typeFilter" onchange="applyTypeFilter()">
+      <option value="">Todos os tipos</option>
+      <option value="cross">Cross-Exchange</option>
+      <option value="triangular">Triangular</option>
+      <option value="funding">Funding Rate</option>
+      <option value="basis">Spot-Futures</option>
+    </select>
+    <button class="btn btn-secondary" onclick="clearOpps()">🗑 Limpar</button>
+  </div>
+
+  <!-- Layout -->
+  <div class="layout">
+
+    <!-- Feed de oportunidades -->
+    <div>
+      <div class="fund-card">
+        <div class="fund-head"><div class="fund-title">FUNDING RATES — COMPARATIVO</div></div>
+        <table class="fund-table" id="fundTable">
+          <thead><tr><th>PAR</th><th>BYBIT</th><th>BINANCE</th><th>OKX</th><th>DIFERENÇA</th><th>APY ARB</th></tr></thead>
+          <tbody id="fundBody"><tr><td colspan="6" style="text-align:center;color:var(--dim);padding:16px;font-size:10px">Aguardando dados...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="feed-wrap">
+        <div class="feed-head">
+          <div class="feed-title">OPORTUNIDADES EM TEMPO REAL</div>
+          <div class="type-filters">
+            <button class="tf-btn on" onclick="filterType('',this)">Todos</button>
+            <button class="tf-btn" onclick="filterType('cross',this)" style="color:var(--green)">Cross</button>
+            <button class="tf-btn" onclick="filterType('triangular',this)" style="color:var(--blue2)">Tri</button>
+            <button class="tf-btn" onclick="filterType('funding',this)" style="color:var(--gold)">Fund</button>
+            <button class="tf-btn" onclick="filterType('basis',this)" style="color:var(--purple)">Basis</button>
+          </div>
+        </div>
+        <div class="feed-list" id="oppFeed">
+          <div class="empty"><div class="empty-icon">📡</div><div>Aguardando oportunidades...</div><div style="font-family:var(--mono);font-size:10px;margin-top:4px">Clique em Scan Completo para começar</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="side">
+
+      <!-- Price ticker comparativo -->
+      <div class="ticker-card">
+        <div class="ticker-head">
+          <div class="ticker-title">PREÇOS COMPARADOS</div>
+          <select class="ticker-pair-sel" id="tickerPair" onchange="loadTicker()">
+            <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option>
+            <option>BNBUSDT</option><option>XRPUSDT</option><option>LTCUSDT</option>
+          </select>
+        </div>
+        <div class="ticker-body" id="tickerBody">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--dim);padding:10px 0">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Executar ordem -->
+      <div class="exec-card">
+        <div class="exec-head"><div class="exec-title">EXECUTAR ARBITRAGEM</div></div>
+        <div class="exec-body">
+          <div class="exec-field"><label>COMPRAR EM</label><select class="exec-input" id="execBuy"><option>Bybit</option><option>Binance</option><option>OKX</option><option>Kraken</option><option>Gate.io</option></select></div>
+          <div class="exec-field"><label>VENDER EM</label><select class="exec-input" id="execSell"><option>Binance</option><option>Bybit</option><option>OKX</option><option>Kraken</option><option>Gate.io</option></select></div>
+          <div class="exec-field"><label>PAR</label><input class="exec-input" id="execSymbol" value="BTCUSDT"/></div>
+          <div class="exec-field"><label>QUANTIDADE (USDT)</label><input class="exec-input" id="execQty" type="number" value="100" min="10"/></div>
+          <button class="btn-exec" id="btnExec" onclick="executeArb()">⚡ EXECUTAR AGORA</button>
+          <div class="exec-note">⚠️ Configure as chaves API antes de executar. Ordens de mercado são executadas instantaneamente.</div>
+        </div>
+      </div>
+
+      <!-- Chaves API -->
+      <div class="keys-card">
+        <div class="keys-head">
+          <div class="keys-title">CHAVES API</div>
+          <div class="keys-status" id="keysStatus">0 configuradas</div>
+        </div>
+        <div class="keys-body">
+          <button class="btn btn-secondary" style="width:100%;font-size:12px" onclick="toggleKeysForm()">⚙️ Configurar Chaves</button>
+          <div class="keys-form" id="keysForm">
+            <select class="ctrl-sel" id="keysExchange" style="margin-top:6px">
+              <option>Bybit</option><option>Binance</option><option>OKX</option><option>Kraken</option><option>Gate.io</option>
+            </select>
+            <input class="exec-input" id="keysApiKey" placeholder="API Key..."/>
+            <input class="exec-input" id="keysSecret" placeholder="API Secret..." type="password"/>
+            <button class="btn btn-secondary" style="font-size:12px" onclick="saveKeys()">Salvar (apenas na memória)</button>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--dim);line-height:1.6">🔒 As chaves são salvas apenas na memória do servidor e perdidas ao reiniciar. Nunca ficam em disco.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order log -->
+      <div class="log-card">
+        <div class="log-head"><div class="fund-title">LOG DE ORDENS</div></div>
+        <div class="log-body" id="orderLog">
+          <div style="padding:14px;font-family:var(--mono);font-size:10px;color:var(--dim)">Nenhuma ordem executada</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══ WEBSOCKET ═══════════════════════════════════════════════════════
+let ws, autoOn=false, allOpps=[], activeFilter='', minProfitFilter=0.2;
+
+function connectWS() {
+  const proto = location.protocol==='https:'?'wss':'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  ws.onopen = () => {
+    setPill(true);
+    loadTicker();
+    loadFunding();
+  };
+
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    switch(msg.type) {
+      case 'init':
+        allOpps = msg.data.opportunities || [];
+        updateStats(msg.data.stats);
+        renderFeed();
+        break;
+      case 'opportunity':
+        allOpps.unshift(msg.data);
+        if(allOpps.length>200) allOpps=allOpps.slice(0,200);
+        renderFeed();
+        toast(`🔥 ${msg.data.symbol||'Nova'} +${msg.data.profitNet||msg.data.diffPct||'—'}% em ${msg.data.buyExchange||msg.data.exchange||'—'}`);
+        break;
+      case 'scan_done':
+        document.getElementById('btnFull').disabled=false;
+        document.getElementById('btnFull').textContent='⚡ Scan Completo';
+        document.getElementById('btnQuick').disabled=false;
+        loadStats();
+        loadFunding();
+        break;
+      case 'scan_start':
+        if(msg.data.mode==='full'){document.getElementById('btnFull').disabled=true;document.getElementById('btnFull').textContent='⏳ Escaneando...';}
+        break;
+      case 'auto_start':
+        autoOn=true; document.getElementById('autoBadge').classList.add('on');
+        document.getElementById('btnAuto').textContent='⏹ Parar Auto';
+        break;
+      case 'auto_stop':
+        autoOn=false; document.getElementById('autoBadge').classList.remove('on');
+        document.getElementById('btnAuto').textContent='🤖 Auto Scan';
+        break;
+      case 'order_filled':
+        addOrderLog(msg.data);
+        toast(`✅ Ordem executada: ${msg.data.symbol} ${msg.data.buyExchange}→${msg.data.sellExchange}`);
+        break;
+      case 'order_error':
+        addOrderLog(msg.data);
+        toast(`❌ Erro na ordem: ${msg.data.error}`,'error');
+        break;
+    }
+  };
+
+  ws.onclose = () => {
+    setPill(false);
+    setTimeout(connectWS, 3000);
+  };
+  ws.onerror = ()=> ws.close();
+}
+
+function setPill(on) {
+  const pill=document.getElementById('wsPill');
+  pill.className='ws-pill '+(on?'conn':'disc');
+  document.getElementById('wsLabel').textContent=on?'Conectado':'Reconectando...';
+}
+
+// ══ CONTROLS ════════════════════════════════════════════════════════
+async function scanFull() {
+  await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'full'})});
+}
+async function scanQuick() {
+  document.getElementById('btnQuick').disabled=true;
+  document.getElementById('btnQuick').textContent='⏳ Escaneando...';
+  await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'quick'})});
+  setTimeout(()=>{document.getElementById('btnQuick').disabled=false;document.getElementById('btnQuick').textContent='🔍 Scan Rápido';},5000);
+}
+async function toggleAuto() {
+  await fetch('/api/auto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enable:!autoOn,interval:15000})});
+}
+function clearOpps() { allOpps=[]; renderFeed(); }
+function filterType(type,btn) {
+  activeFilter=type;
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderFeed();
+}
+function applyMinFilter() { minProfitFilter=parseFloat(document.getElementById('minProfit').value); renderFeed(); }
+function applyTypeFilter() { activeFilter=document.getElementById('typeFilter').value; renderFeed(); }
+
+// ══ FEED ════════════════════════════════════════════════════════════
+function renderFeed() {
+  const feed = document.getElementById('oppFeed');
+  let list   = allOpps;
+  if(activeFilter)     list = list.filter(o=>o.type===activeFilter);
+  if(minProfitFilter)  list = list.filter(o=>Math.abs(parseFloat(o.profitNet||o.diffPct||o.basis||0))>=minProfitFilter);
+
+  if(!list.length) {
+    feed.innerHTML='<div class="empty"><div class="empty-icon">🔍</div><div>Nenhuma oportunidade encontrada</div><div style="font-family:var(--mono);font-size:10px;margin-top:4px">Ajuste os filtros ou inicie um scan</div></div>';
+    return;
+  }
+
+  feed.innerHTML = list.slice(0,50).map((o,i) => {
+    const profit   = parseFloat(o.profitNet||o.diffPct||Math.abs(o.basis)||0);
+    const isNew    = Date.now()-o.ts < 5000;
+    const typeCol  = o.type==='cross'?'var(--green)':o.type==='triangular'?'var(--blue2)':o.type==='funding'?'var(--gold)':'var(--purple)';
+    const typeLabel= o.type==='cross'?'CROSS-EXCHANGE':o.type==='triangular'?'TRIANGULAR':o.type==='funding'?'FUNDING ARB':'SPOT-FUTURES';
+    const dt       = new Date(o.ts).toLocaleTimeString('pt-BR');
+
+    let chips = '';
+    if(o.type==='cross') {
+      chips=`<span class="opp-chip buy">BUY ${o.buyExchange}</span><span class="opp-chip sell">SELL ${o.sellExchange}</span>`;
+      chips+=`<span class="opp-chip">$${parseFloat(o.buyPrice).toFixed(2)} → $${parseFloat(o.sellPrice).toFixed(2)}</span>`;
+    } else if(o.type==='triangular') {
+      chips=`<span class="opp-chip ex">${o.path}</span>`;
+    } else if(o.type==='funding') {
+      chips=`<span class="opp-chip buy">LONG ${o.longAt} ${parseFloat(o.longRate).toFixed(4)}%</span>`;
+      chips+=`<span class="opp-chip sell">SHORT ${o.shortAt} ${parseFloat(o.shortRate).toFixed(4)}%</span>`;
+      chips+=`<span class="opp-chip">APY ~${parseFloat(o.annualized).toFixed(1)}%</span>`;
+    } else if(o.type==='basis') {
+      chips=`<span class="opp-chip">${o.direction}</span>`;
+      chips+=`<span class="opp-chip">Spot $${parseFloat(o.spotPrice).toFixed(0)}</span>`;
+      chips+=`<span class="opp-chip">Perp $${parseFloat(o.perpPrice).toFixed(0)}</span>`;
+    }
+
+    return `<div class="opp-card opp-${o.type}" onclick="selectOpp(${JSON.stringify(o).replace(/"/g,'&quot;')})">
+      ${isNew?'<div class="new-badge">NOVO</div>':''}
+      <div class="opp-head">
+        <div>
+          <div style="font-family:var(--mono);font-size:8px;color:${typeCol};margin-bottom:3px">${typeLabel}</div>
+          <div class="opp-pair">${o.symbol||o.path||'—'}</div>
+        </div>
+        <div>
+          <div class="opp-profit profit-pos">+${profit.toFixed(3)}%</div>
+          <div class="profit-info">Net (após taxas)<br>${o.profitGross?'Bruto: +'+parseFloat(o.profitGross).toFixed(3)+'%':''}</div>
+        </div>
+      </div>
+      <div class="opp-body">${chips}</div>
+      <div class="opp-time">${dt}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectOpp(o) {
+  document.getElementById('execSymbol').value = o.symbol || '';
+  if(o.buyExchange) {
+    document.getElementById('execBuy').value  = o.buyExchange;
+    document.getElementById('execSell').value = o.sellExchange;
+  }
+  toast('Oportunidade selecionada → Configure a quantidade e execute');
+}
+
+// ══ STATS ════════════════════════════════════════════════════════════
+async function loadStats() {
+  const d = await fetch('/api/stats').then(r=>r.json()).catch(()=>null);
+  if(!d) return;
+  updateStats(d);
+}
+
+function updateStats(d) {
+  if(!d) return;
+  document.getElementById('tbScans').textContent  = d.scans||0;
+  document.getElementById('tbFound').textContent  = d.found||0;
+  if(d.lastScan) document.getElementById('tbLast').textContent = 'Último: '+new Date(d.lastScan).toLocaleTimeString('pt-BR');
+  document.getElementById('sTotal').textContent = d.totalFound||d.total||0;
+  if(d.byType) {
+    document.getElementById('sCross').textContent = d.byType.cross||0;
+    document.getElementById('sTri').textContent   = d.byType.triangular||0;
+    document.getElementById('sFund').textContent  = d.byType.funding||0;
+  }
+  if(d.avgProfitPct) document.getElementById('sAvg').textContent = '+'+d.avgProfitPct+'%';
+}
+
+// ══ TICKER COMPARADO ════════════════════════════════════════════════
+async function loadTicker() {
+  const pair = document.getElementById('tickerPair').value;
+  const d    = await fetch(`/api/prices/${pair}`).then(r=>r.json()).catch(()=>null);
+  if(!d) return;
+
+  const tickers = d.tickers.filter(t=>t.bid);
+  const minAsk  = Math.min(...tickers.map(t=>t.ask).filter(Boolean));
+  const maxBid  = Math.max(...tickers.map(t=>t.bid).filter(Boolean));
+  const spread  = ((maxBid-minAsk)/minAsk*100).toFixed(4);
+
+  const exColors = { Bybit:'#F7A600', Binance:'#F3BA2F', OKX:'#1677FF', Kraken:'#5741D9', 'Gate.io':'#00B4AB' };
+
+  document.getElementById('tickerBody').innerHTML = `
+    ${tickers.map(t=>{
+      const col = exColors[t.exchange]||'#fff';
+      return `<div class="ex-row">
+        <div class="ex-name" style="color:${col}">${t.exchange}</div>
+        <div class="ex-prices">
+          <div><div class="ex-price-lbl">BID</div><div class="ex-price-val">${parseFloat(t.bid).toFixed(2)}</div></div>
+          <div><div class="ex-price-lbl">ASK</div><div class="ex-price-val">${parseFloat(t.ask).toFixed(2)}</div></div>
+          <div><div class="ex-price-lbl">LAST</div><div class="ex-price-val">${parseFloat(t.last).toFixed(2)}</div></div>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="spread-bar-wrap">
+      <div class="spread-bar-lbl">SPREAD ENTRE EXCHANGES: <span style="color:${parseFloat(spread)>0.15?'var(--green)':'var(--dim)'}">${spread}%</span></div>
+      <div class="spread-bars">
+        ${tickers.map(t=>{
+          const pct = ((t.ask-minAsk)/Math.max(maxBid-minAsk,.0001)*100).toFixed(1);
+          return `<div class="sbar-row">
+            <div class="sbar-name">${t.exchange.split('.')[0].substring(0,6)}</div>
+            <div class="sbar-track"><div class="sbar-fill" style="width:${100-parseFloat(pct)}%"></div></div>
+            <div class="sbar-val">$${parseFloat(t.ask).toFixed(0)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+// ══ FUNDING TABLE ════════════════════════════════════════════════════
+async function loadFunding() {
+  const d = await fetch('/api/funding').then(r=>r.json()).catch(()=>null);
+  if(!d||!d.funding.length) return;
+
+  // Agrupa por par
+  const byPair = {};
+  d.funding.forEach(f=>{
+    if(!byPair[f.symbol]) byPair[f.symbol]={};
+    byPair[f.symbol].diff = parseFloat(f.diffPct);
+    byPair[f.symbol].apy  = parseFloat(f.annualized);
+    byPair[f.symbol].longAt  = f.longAt;
+    byPair[f.symbol].shortAt = f.shortAt;
+  });
+
+  // Pega rates direto
+  const [bybitR,binanceR,okxR] = await Promise.all([
+    fetch('/api/prices/BTCUSDT').then(r=>r.json()).catch(()=>null),
+  ]);
+
+  document.getElementById('fundBody').innerHTML = Object.entries(byPair).map(([sym,v])=>{
+    const color = v.apy>10?'var(--green)':v.apy>5?'var(--gold)':'var(--dim)';
+    return `<tr>
+      <td style="color:#fff;font-weight:700">${sym}</td>
+      <td>—</td><td>—</td><td>—</td>
+      <td style="color:${color}">±${v.diff.toFixed(4)}%</td>
+      <td style="color:${color};font-weight:700">~${v.apy.toFixed(1)}% APY</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--dim);padding:12px">Sem diferencial de funding</td></tr>';
+}
+
+// ══ KEYS ════════════════════════════════════════════════════════════
+function toggleKeysForm() { document.getElementById('keysForm').classList.toggle('open'); }
+async function saveKeys() {
+  const ex  = document.getElementById('keysExchange').value;
+  const key = document.getElementById('keysApiKey').value.trim();
+  const sec = document.getElementById('keysSecret').value.trim();
+  if(!key||!sec) return toast('Preencha API Key e Secret','error');
+  const d = await fetch('/api/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({exchange:ex,apiKey:key,apiSecret:sec})}).then(r=>r.json());
+  if(d.ok) {
+    toast(`✅ Chaves de ${ex} salvas na memória`);
+    const kd = await fetch('/api/keys').then(r=>r.json());
+    document.getElementById('keysStatus').textContent = kd.count+' configuradas';
+    document.getElementById('keysForm').classList.remove('open');
+  }
+}
+
+// ══ EXECUTE ══════════════════════════════════════════════════════════
+async function executeArb() {
+  const btn = document.getElementById('btnExec');
+  btn.disabled=true; btn.textContent='⏳ Executando...';
+  const body = {
+    buyExchange:  document.getElementById('execBuy').value,
+    sellExchange: document.getElementById('execSell').value,
+    symbol:       document.getElementById('execSymbol').value.trim().toUpperCase(),
+    qty:          document.getElementById('execQty').value,
+  };
+  try {
+    const d = await fetch('/api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+    if(d.ok) toast('✅ Ordens enviadas com sucesso!'); else toast('❌ '+d.error,'error');
+  } catch(e) { toast('❌ Erro de rede','error'); }
+  btn.disabled=false; btn.textContent='⚡ EXECUTAR AGORA';
+}
+
+// ══ ORDER LOG ════════════════════════════════════════════════════════
+function addOrderLog(o) {
+  const log = document.getElementById('orderLog');
+  const col = o.status==='filled'?'st-filled':o.status==='error'?'st-error':'st-executing';
+  const dt  = new Date(o.ts||Date.now()).toLocaleTimeString('pt-BR');
+  const el  = document.createElement('div');
+  el.className='log-item';
+  el.innerHTML=`<span class="log-status ${col}">[${o.status.toUpperCase()}]</span> ${o.symbol} ${o.buyExchange}→${o.sellExchange} · ${o.qty} USDT · ${dt}`;
+  log.insertBefore(el, log.firstChild);
+}
+
+// ══ TOAST ════════════════════════════════════════════════════════════
+let toastTimer;
+function toast(msg, type='success') {
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.style.display='block';
+  el.style.borderColor=type==='error'?'rgba(255,61,107,.3)':'rgba(0,230,118,.3)';
+  el.style.color=type==='error'?'var(--red)':'var(--green)';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.style.display='none', 4000);
+}
+
+// ══ TICKER REFRESH ═══════════════════════════════════════════════════
+setInterval(loadTicker, 10000);
+setInterval(loadStats,  15000);
+
+connectWS();
+</script>
+</body>
+</html>
